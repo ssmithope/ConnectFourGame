@@ -16,6 +16,8 @@ Players alternate turns dropping pieces into a 7x6 grid until one player connect
 1. Clone the repository.
 2. Open the project in Visual Studio Code.
 3. Run the following commands:
-   ```bash
    dotnet clean
    dotnet run
+
+Author:
+Smith E. Zephirin

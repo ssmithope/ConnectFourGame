@@ -17,7 +17,7 @@
                         _ => "cell empty"
                     };
 
-                    @* IMPORTANT FIX: capture column in a local variable *@
+                    @* capture column in a local variable *@
                     var col = colIndex;
 
                     <div class="@cellClass" @onclick="() => DropPiece(col)"></div>
@@ -97,7 +97,6 @@
             if (gameOver)
                 return;
 
-            // Column is now correct from the click; no need to force it
             if (column < 0 || column >= Columns)
             {
                 message = "Invalid column.";
