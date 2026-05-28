@@ -1,0 +1,218 @@
+@page "/connect-four"
+
+<h3>Connect Four</h3>
+
+<div class="game-container">
+    <div class="board">
+        @for (int row = Rows - 1; row >= 0; row--)
+        {
+            <div class="board-row">
+                @for (int colIndex = 0; colIndex < Columns; colIndex++)
+                {
+                    var cell = board[colIndex, row];
+                    var cellClass = cell switch
+                    {
+                        Player.Red => "cell red drop",
+                        Player.Yellow => "cell yellow drop",
+                        _ => "cell empty"
+                    };
+
+                    @* IMPORTANT FIX: capture column in a local variable *@
+                    var col = colIndex;
+
+                    <div class="@cellClass" @onclick="() => DropPiece(col)"></div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="sidebar">
+        <h4>Status</h4>
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <p>@message</p>
+        }
+        else
+        {
+            <p>Current player: <strong>@(currentPlayer == Player.Red ? "Red" : "Yellow")</strong></p>
+        }
+
+        <p>
+            <strong>Red wins:</strong> @redWins<br />
+            <strong>Yellow wins:</strong> @yellowWins
+        </p>
+
+        <button class="btn btn-primary" @onclick="NewGame">New Game</button>
+        <button class="btn btn-secondary" @onclick="ResetScores">Reset Scores</button>
+
+        <hr />
+
+        <h4>Move History</h4>
+        @if (moves.Count == 0)
+        {
+            <p>No moves yet.</p>
+        }
+        else
+        {
+            <ol>
+                @foreach (var move in moves)
+                {
+                    <li>@move</li>
+                }
+            </ol>
+        }
+    </div>
+</div>
+
+@code {
+    private const int Columns = 7;
+    private const int Rows = 6;
+
+    private Player[,] board = new Player[Columns, Rows];
+    private Player currentPlayer = Player.Red;
+    private string? message;
+    private bool gameOver = false;
+
+    private int redWins = 0;
+    private int yellowWins = 0;
+
+    private List<string> moves = new();
+
+    private enum Player
+    {
+        None,
+        Red,
+        Yellow
+    }
+
+    protected override void OnInitialized()
+    {
+        ResetBoard();
+    }
+
+    private void DropPiece(int column)
+    {
+        try
+        {
+            if (gameOver)
+                return;
+
+            // Column is now correct from the click; no need to force it
+            if (column < 0 || column >= Columns)
+            {
+                message = "Invalid column.";
+                return;
+            }
+
+            for (int row = 0; row < Rows; row++)
+            {
+                if (board[column, row] == Player.None)
+                {
+                    board[column, row] = currentPlayer;
+                    moves.Add($"{currentPlayer} played column {column + 1}, row {row + 1}");
+
+                    if (CheckForWin(column, row))
+                    {
+                        gameOver = true;
+                        message = $"{currentPlayer} wins!";
+                        if (currentPlayer == Player.Red) redWins++;
+                        else yellowWins++;
+                    }
+                    else if (IsBoardFull())
+                    {
+                        gameOver = true;
+                        message = "It's a draw!";
+                    }
+                    else
+                    {
+                        currentPlayer = currentPlayer == Player.Red ? Player.Yellow : Player.Red;
+                        message = null;
+                    }
+
+                    StateHasChanged();
+                    return;
+                }
+            }
+
+            message = "That column is full. Try another one.";
+        }
+        catch (Exception ex)
+        {
+            message = $"Error: {ex.Message}";
+        }
+    }
+
+    private bool IsBoardFull()
+    {
+        for (int col = 0; col < Columns; col++)
+            for (int row = 0; row < Rows; row++)
+                if (board[col, row] == Player.None)
+                    return false;
+
+        return true;
+    }
+
+    private bool CheckForWin(int lastCol, int lastRow)
+    {
+        var player = board[lastCol, lastRow];
+        if (player == Player.None)
+            return false;
+
+        (int dc, int dr)[] directions = new[]
+        {
+            (1, 0),
+            (0, 1),
+            (1, 1),
+            (1, -1)
+        };
+
+        foreach (var (dc, dr) in directions)
+        {
+            int count = 1;
+            count += CountInDirection(lastCol, lastRow, dc, dr, player);
+            count += CountInDirection(lastCol, lastRow, -dc, -dr, player);
+
+            if (count >= 4)
+                return true;
+        }
+
+        return false;
+    }
+
+    private int CountInDirection(int startCol, int startRow, int dc, int dr, Player player)
+    {
+        int count = 0;
+        int col = startCol + dc;
+        int row = startRow + dr;
+
+        while (col >= 0 && col < Columns && row >= 0 && row < Rows && board[col, row] == player)
+        {
+            count++;
+            col += dc;
+            row += dr;
+        }
+
+        return count;
+    }
+
+    private void NewGame()
+    {
+        ResetBoard();
+    }
+
+    private void ResetScores()
+    {
+        redWins = 0;
+        yellowWins = 0;
+        ResetBoard();
+    }
+
+    private void ResetBoard()
+    {
+        board = new Player[Columns, Rows];
+        currentPlayer = Player.Red;
+        message = null;
+        gameOver = false;
+        moves.Clear();
+    }
+}
